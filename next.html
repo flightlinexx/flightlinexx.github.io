@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Next Multiplier</title>
+<style>
+html { color-scheme: dark; background: #101412; color: #bef574; }
+body { display: grid; place-items: center; min-height: 100dvh; margin: 0; }
+output { font: 700 clamp(54px, 15vw, 112px)/1 ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<output id="next" aria-label="Next multiplier">—</output>
+<script>
+const key = 'flightline-next';
+const output = document.getElementById('next');
+function showNext() {
+  let multiplier = 0;
+  try { multiplier = Number(localStorage.getItem(key)); } catch {}
+  output.textContent = Number.isInteger(multiplier) && multiplier >= 100 && multiplier <= 3000
+    ? (multiplier / 100).toFixed(2) + '×'
+    : '—';
+}
+window.addEventListener('storage', event => {
+  if (event.key === key || event.key === null) showNext();
+});
+showNext();
+</script>
+</body>
+</html>

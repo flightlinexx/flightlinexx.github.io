@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101412">
+<title>Flightline — Crash Demo</title>
+<style>
+:root {
+  color-scheme: dark;
+  --page: #18191b;
+  --panel: #212225;
+  --field: #191a1c;
+  --line: #36373b;
+  --text: #f2f1ee;
+  --muted: #b1b2b6;
+  --accent: #ffd27a;
+  --loss: #ffa594;
+  font: 16px system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--text); }
+button, input { font: inherit; }
+button, summary { cursor: pointer; }
+button:disabled { cursor: default; opacity: .45; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+[hidden] { display: none !important; }
+p, h2 { margin: 0; }
+p { color: var(--muted); line-height: 1.5; }
+header { border-bottom: 1px solid var(--line); }
+.bar, main { width: min(1120px, calc(100% - 40px)); margin-inline: auto; }
+.bar { min-height: 66px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { font-size: 21px; font-weight: 750; letter-spacing: -.035em; }
+.wallet { display: flex; align-items: center; gap: 12px; text-align: right; }
+.wallet small { display: block; color: var(--muted); font-size: 12px; }
+.wallet strong, .amount, .result, .mult { font-variant-numeric: tabular-nums; }
+main { padding-block: 28px; }
+.layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 12px; align-items: start; }
+.panel, dialog { background: var(--panel); border: 1px solid var(--line); border-radius: 7px; min-width: 0; }
+.graph { grid-column: 2; grid-row: 1; }
+aside { grid-column: 1; grid-row: 1; display: grid; gap: 12px; }
+.chart-head, .history { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.chart-head { justify-content: space-between; min-height: 45px; }
+.chart-head strong, h2 { font-size: 15px; }
+.phase { color: var(--accent); font-size: 12px; letter-spacing: .045em; font-weight: 650; }
+.phase.ended, .mult.ended, .notice.error, .dialog-error { color: var(--loss); }
+.results { flex: 1; min-width: 0; overflow: hidden; display: flex; gap: 5px; container-type: inline-size; }
+.results .result:nth-child(n+9) { display: none; }
+@container (max-width: 520px) { .results .result:nth-child(n+7) { display: none; } }
+@container (max-width: 390px) { .results .result:nth-child(n+5) { display: none; } }
+@container (max-width: 260px) { .results .result:nth-child(n+4) { display: none; } }
+@container (max-width: 195px) { .results .result:nth-child(n+3) { display: none; } }
+@container (max-width: 125px) { .results .result:nth-child(n+2) { display: none; } }
+.result { flex: none; background: #303136; color: var(--text); border-radius: 4px; padding: 5px 7px; font-size: 13px; text-align: center; white-space: nowrap; }
+.results .result { width: 59px; }
+.result.low { color: var(--muted); }
+.result.high { color: var(--accent); }
+.empty { font-size: 13px; color: var(--muted); }
+.plot { position: relative; height: 415px; background: var(--field); border-radius: 0 0 7px 7px; }
+canvas { width: 100%; height: 100%; display: block; }
+.readout { position: absolute; inset: 24% 0 auto; text-align: center; pointer-events: none; }
+.mult { display: block; font-size: clamp(52px, 9vw, 98px); font-weight: 720; letter-spacing: -.07em; line-height: 1; }
+.readout p { margin-top: 8px; font-size: 15px; }
+.controls, .rules { padding: 15px; }
+.controls h2 { margin-bottom: 14px; }
+label { display: block; font-size: 14px; margin-bottom: 6px; }
+.amount { width: 100%; background: var(--field); border: 1px solid var(--line); color: var(--text); border-radius: 4px; padding: 9px; }
+.amount::placeholder { color: var(--muted); }
+.presets { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; margin: 7px 0 14px; }
+.outline, .chip { color: var(--text); border: 1px solid var(--line); background: var(--panel); padding: 7px 10px; border-radius: 4px; font-size: 14px; }
+.outline:hover, .chip:hover { background: #303136; }
+.target { margin-bottom: 14px; }
+.target p, .target output { display: block; margin-top: 6px; font-size: 13px; }
+.target output { color: var(--accent); }
+.primary { border: 0; border-radius: 4px; width: 100%; min-height: 42px; padding: 8px; background: var(--accent); color: #211b12; font-weight: 700; }
+.primary:hover { background: #ffdd9c; }
+.notice { min-height: 36px; margin: 8px 0; font-size: 13px; }
+.active-bet { border-top: 1px solid var(--line); padding-top: 11px; }
+.active-bet p, .rules p, dialog p { font-size: 14px; }
+.active-bet button { width: 100%; margin-top: 8px; }
+.rules summary { font-size: 14px; }
+.rules p { margin-top: 9px; }
+.footer { margin-top: 12px; font-size: 13px; }
+dialog { color: var(--text); width: min(400px, calc(100% - 32px)); padding: 18px; }
+dialog::backdrop { background: #000a; }
+dialog h2 { font-size: 18px; margin-bottom: 10px; }
+dialog p { margin-bottom: 10px; }
+.actions { display: flex; gap: 8px; margin-top: 12px; }
+.history-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
+.history-title h2 { margin: 0; }
+.history-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0; margin: 0; list-style: none; }
+@media (max-width: 640px) {
+  .bar, main { width: calc(100% - 24px); }
+  main { padding-block: 12px; }
+  .layout { grid-template-columns: minmax(0, 1fr); }
+  .graph, aside { grid-column: 1; }
+  aside { grid-row: 2; }
+  .plot { height: 235px; }
+}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="brand">Flightline</div><div class="wallet"><div><small>Demo wallet</small><strong id="balance">1,000.00</strong></div><button class="outline" id="add" type="button">Add credits</button></div></div></header>
+<main>
+
+<div class="layout">
+<section class="panel graph" aria-label="Flight graph">
+<div class="chart-head"><strong id="round">Round 1</strong><span class="phase" id="phase">BETTING OPEN</span></div>
+<div class="history"><div class="results" id="history" aria-label="Recent crash multipliers"></div><button class="outline" id="show-history" type="button" aria-haspopup="dialog">History</button></div>
+<div class="plot"><canvas id="chart" aria-hidden="true"></canvas><div class="readout"><strong class="mult" id="multiplier">1.00×</strong><p id="caption">Place a bet or watch the round</p></div></div>
+</section>
+<aside>
+<section class="panel controls">
+<h2>Your bet</h2>
+<form id="bet-form">
+<label for="stake">Bet Amount</label>
+<input class="amount" id="stake" type="number" inputmode="decimal" min="0.01" step="0.01" value="25" required>
+<div class="presets"><button class="chip" type="button" data-stake="10">10</button><button class="chip" type="button" data-stake="25">25</button><button class="chip" type="button" data-stake="100">100</button></div>
+<div class="target">
+<label for="target">Cashout At</label>
+<input class="amount" id="target" type="number" inputmode="decimal" min="1.01" max="30" step="0.01" placeholder="e.g. 2.00" aria-describedby="target-help">
+<p id="target-help">Leave blank for manual cash-out.</p>
+<output id="estimate" for="stake target" hidden></output>
+</div>
+<button class="primary" id="bet-action">Place bet</button></form>
+<p class="notice" id="notice" aria-live="polite">Choose a stake to join a round.</p>
+<div class="active-bet"><h2 style="margin-bottom:6px">Current round</h2><p id="active" aria-live="polite">Watching</p><button class="outline" id="cash" type="button" hidden>Cash out</button></div>
+</section>
+<details class="panel rules"><summary>Rules and demo odds</summary><p>Rounds run automatically. Bets placed during a flight are queued for the next round. Cash out manually before the crash, or set a target to cash out automatically if the multiplier reaches it. A crash below your target loses the stake.</p><p>Each round draws independently between 1.00× and 30.00×. About 90% crash at 2.00× or below. A 1.00× draw crashes at takeoff.</p></details>
+</aside>
+</div>
+<p class="footer">Virtual credits only · Wallet and recent results are saved in this browser.</p>
+</main>
+<dialog id="topup" aria-labelledby="wallet-title"><form id="topup-form">
+<h2 id="wallet-title">Add demo credits</h2><p>Enter an amount or try a random top-up.</p>
+<label for="credit">Amount</label><input class="amount" id="credit" type="number" inputmode="decimal" min="0.01" step="0.01" required>
+<button class="chip" style="margin-top:8px;padding-inline:10px" id="random" type="button">Random amount</button>
+<p class="dialog-error" id="credit-error" aria-live="polite"></p>
+<div class="actions"><button class="outline" id="close" type="button">Cancel</button><button class="primary">Add credits</button></div>
+</form></dialog>
+<dialog id="history-dialog" aria-labelledby="history-title">
+<div class="history-title"><h2 id="history-title">Recent multipliers</h2><form method="dialog"><button class="outline">Close</button></form></div>
+<p id="history-empty">No completed rounds yet.</p>
+<ol class="history-list" id="history-list" aria-label="Newest results first"></ol>
+</dialog>
+<script type="module" src="./game.js"></script>
+</body>
+</html>
